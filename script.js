@@ -534,6 +534,3 @@ if (!navigator.mediaDevices?.getDisplayMedia) {
 }
 atualizarUI();
 iniciarPeer();
-
-
-COrrija diretamente nesse script
