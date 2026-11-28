@@ -175,13 +175,9 @@ async function iniciarTransmissao() {
                 frameRate: { ideal: 30 },
                 width: { ideal: 1920 }
             },
-            audio: {
-                echoCancellation: false,
-                noiseSuppression: false,
-                autoGainControl: false
-            },
+            audio: true,
             preferCurrentTab: true,
-            selfBrowserSurface: 'include', // Corrigido: permite selecionar a própria aba
+            selfBrowserSurface: 'include',
             surfaceSwitching: 'include',
             systemAudio: 'include'
         });
