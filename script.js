@@ -171,15 +171,15 @@ function limitarBitrate(call) {
 async function iniciarTransmissao() {
     try {
         meuStream = await navigator.mediaDevices.getDisplayMedia({
-            video: true /*{
+            video: {
                 frameRate: { ideal: 30 },
                 width: { ideal: 1920 }
-            }*/,
-            audio: false, /*{
+            },
+            audio: {
                 echoCancellation: false,
                 noiseSuppression: false,
                 autoGainControl: false
-            },*/
+            },
             preferCurrentTab: true,
             selfBrowserSurface: 'include', // Corrigido: permite selecionar a própria aba
             surfaceSwitching: 'include',
