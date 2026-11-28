@@ -178,7 +178,15 @@ async function iniciarTransmissao() {
             systemAudio: 'include'
         });
     } catch (err) {
-        setStatus('Você precisa permitir o compartilhamento de tela.', 'erro');
+        console.error('[AnimeP2P] Erro ao iniciar captura:', err);
+        console.error('Nome:', err.name);
+        console.error('Mensagem:', err.message);
+
+        setStatus(
+            `Falha na captura: ${err.name} - ${err.message}`,
+            'erro'
+        );
+
         meuStream = null;
         return;
     }
