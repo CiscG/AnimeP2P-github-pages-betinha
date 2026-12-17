@@ -2,6 +2,11 @@
   "name": "anime-p2p",
   "version": "1.0.0",
   "private": true,
+  "description": "Aplicativo de compartilhamento de tela por janela",
+  "author": {
+    "name": "CiscG",
+    "email": "noreply@github.com"
+  },
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
