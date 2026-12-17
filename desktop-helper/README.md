@@ -1,8 +1,15 @@
-# Auxiliar desktop (Windows)
+# Auxiliar desktop (Windows/Linux)
 
-Este diretório define o limite arquitetural necessário para compartilhar uma janela ou jogo com áudio isolado por processo.
+Este diretório contém o auxiliar Electron para Windows e Linux.
 
 O navegador não oferece API confiável para capturar áudio exclusivo de um processo. O modo Aba é suportado pela aplicação web com `getDisplayMedia()`. O modo Janela da interface web é bloqueado quando o isolamento não pode ser garantido.
+
+## Estado atual do app desktop
+
+`electron/main.js` enumera fontes de janela/tela com desktopCapturer.
+`electron/renderer.js` permite selecionar uma janela em Windows e Linux e captura seu vídeo.
+
+Esta versão não captura loopback de sistema nem microfone no modo janela. A faixa de áudio por processo ainda não foi implementada. Portanto, ela não representa ainda a captura completa solicitada e não deve ser apresentada como tal.
 
 ## Responsabilidades futuras
 

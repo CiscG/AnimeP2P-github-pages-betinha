@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AnimeP2P Desktop</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main>
+        <header>
+            <div>
+                <h1>AnimeP2P Desktop</h1>
+                <p id="platform"></p>
+            </div>
+            <span id="status" class="status">Pronto</span>
+        </header>
+
+        <section class="panel">
+            <div class="toolbar">
+                <button id="refresh">Atualizar fontes</button>
+                <button id="start" disabled>Transmitir fonte selecionada</button>
+                <button id="stop" class="danger" disabled>Encerrar</button>
+            </div>
+            <div id="sources" class="sources" aria-live="polite"></div>
+            <p id="audio-warning" class="warning">
+                Vídeo isolado por janela está disponível. O áudio por processo ainda não foi validado nesta versão:
+                não será usado loopback do sistema nem microfone como substituto.
+            </p>
+        </section>
+
+        <section class="grid">
+            <div class="panel">
+                <h2>Prévia</h2>
+                <video id="preview" autoplay muted playsinline></video>
+            </div>
+            <aside class="panel">
+                <h2>Sala</h2>
+                <div class="code"><strong id="room-code">Gerando...</strong></div>
+                <button id="copy" disabled>Copiar link</button>
+                <label>Código do transmissor
+                    <input id="room-input" autocomplete="off" maxlength="40" placeholder="ABCDE">
+                </label>
+                <button id="join">Assistir</button>
+                <p id="viewers">Espectadores: 0</p>
+            </aside>
+        </section>
+    </main>
+    <script src="../node_modules/peerjs/dist/peerjs.min.js"></script>
+    <script src="renderer.js"></script>
+</body>
+</html>

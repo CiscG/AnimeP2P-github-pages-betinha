@@ -27,3 +27,15 @@ test('only browser displaySurface is accepted by tab mode', () => {
     assert.equal(capture.isTabCaptureAllowed('window'), false);
     assert.equal(capture.isTabCaptureAllowed('monitor'), false);
 });
+
+test('desktop source filter excludes full screens', () => {
+    const sources = [
+        { id: 'window:123:0', name: 'Game' },
+        { id: 'screen:0:0', name: 'Primary display' },
+        { id: 'window:456:0', name: 'Editor' }
+    ];
+    assert.deepEqual(
+        capture.filterWindowSources(sources).map(source => source.id),
+        ['window:123:0', 'window:456:0']
+    );
+});

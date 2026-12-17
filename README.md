@@ -91,6 +91,24 @@ python3 -m http.server 8000
 
 Acesse `http://localhost:8000`.
 
+## App desktop Windows/Linux
+
+Instale as dependências e execute o auxiliar:
+
+```bash
+npm install
+npm start
+```
+
+O app lista somente fontes de janela em Windows e Linux e permite selecionar uma janela por prévia. O modo desktop não usa loopback de sistema nem microfone.
+
+Gere instaladores com:
+
+```bash
+npm run build:win
+npm run build:linux
+```
+
 ## Testes
 
 Sem dependências externas:

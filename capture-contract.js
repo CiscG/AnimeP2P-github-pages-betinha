@@ -40,12 +40,21 @@
         return Boolean(mediaDevices && typeof mediaDevices.getDisplayMedia === 'function');
     }
 
+    function filterWindowSources(sources) {
+        if (!Array.isArray(sources)) return [];
+        return sources.filter(source => {
+            if (!source || typeof source.id !== 'string') return false;
+            return source.id.startsWith('window:');
+        });
+    }
+
     return {
         PREFIX,
         generateCode,
         resolvePeerId,
         getQuality,
         isTabCaptureAllowed,
-        browserSupport
+        browserSupport,
+        filterWindowSources
     };
 });
