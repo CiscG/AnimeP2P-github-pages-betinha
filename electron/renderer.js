@@ -1,6 +1,6 @@
 const PREFIX = 'animeshare-';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const Peer = window.Peer;
+const Peer = window.AnimeP2PDesktop.Peer;
 
 const elements = {
     refresh: document.querySelector('#refresh'),

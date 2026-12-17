@@ -93,7 +93,16 @@ Acesse `http://localhost:8000`.
 
 ## App desktop Windows/Linux
 
-Instale as dependências e execute o auxiliar:
+### Para o usuário final
+
+Não é necessário instalar Node.js ou npm. Baixe o instalador da página de Releases:
+
+- Windows: `AnimeP2P Setup.exe`
+- Linux: `AnimeP2P.AppImage` ou `.deb`
+
+O GitHub Actions gera esses arquivos automaticamente para tags `v*` e também permite iniciar o build manualmente.
+
+### Para desenvolvimento
 
 ```bash
 npm install
