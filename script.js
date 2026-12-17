@@ -6,7 +6,7 @@
 const PREFIXO = 'animeshare-';
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TAMANHO_CODIGO = 5;
-const MAX_BITRATE = 4_000_000;
+const MAX_BITRATE_PADRAO = 4_000_000;
 const TIMEOUT_CONEXAO_MS = 10_000;
 
 // 🔄 NOVO — parâmetros de reconexão
@@ -25,8 +25,11 @@ const ICE_SERVERS = [
 const $ = id => document.getElementById(id);
 const el = {
     myId: $('my-id'), btnCopy: $('btn-copy'), btnShare: $('btn-share'),
-    btnConnect: $('btn-connect'), btnSound: $('btn-sound'), hostId: $('host-id'),
-    video: $('video-player'), status: $('status'), viewers: $('viewers')
+    btnStop: $('btn-stop'), btnConnect: $('btn-connect'), btnSound: $('btn-sound'),
+    btnFullscreen: $('btn-fullscreen'), hostId: $('host-id'), video: $('video-player'),
+    status: $('status'), viewers: $('viewers'), quality: $('quality'), bitrate: $('bitrate'),
+    audioStatus: $('audio-status'), windowWarning: $('window-warning'),
+    viewerControls: $('viewer-controls'), volume: $('volume')
 };
 
 // ---------- Estado ----------
@@ -46,6 +49,7 @@ let reconectando = false;
 let heartbeatTimer = null;
 let ultimoPong = 0;
 let watchdogTimer = null;
+let modoCaptura = 'browser';
 
 // ---------- UI ----------
 function setStatus(texto, tipo = '') {
@@ -60,6 +64,12 @@ function atualizarUI() {
     el.btnCopy.disabled = !peerPronto;
     el.btnShare.disabled = !peerPronto || souViewer;
     el.btnShare.textContent = souHost ? 'Parar transmissão' : '1. Compartilhar Tela (Host)';
+    el.btnStop.hidden = !souHost;
+    el.quality.disabled = souHost || souViewer;
+    el.bitrate.disabled = souHost || souViewer;
+    el.windowWarning.hidden = modoCaptura !== 'window';
+    el.viewerControls.classList.toggle('visible', souViewer);
+    el.btnFullscreen.hidden = !souViewer || !el.video.srcObject;
 
     el.btnConnect.disabled = !peerPronto || souHost;
     el.btnConnect.textContent = souViewer ? 'Desconectar' : '2. Assistir (Viewer)';
@@ -72,10 +82,7 @@ function atualizarUI() {
 
 // ---------- Peer ----------
 function gerarCodigo() {
-    let c = '';
-    const b = crypto.getRandomValues(new Uint8Array(TAMANHO_CODIGO));
-    for (const x of b) c += ALFABETO[x % ALFABETO.length];
-    return c;
+    return AnimeP2PCapture.generateCode(TAMANHO_CODIGO);
 }
 
 function iniciarPeer(tentativa = 0) {
@@ -156,30 +163,46 @@ function transmitir(msg) {
 function limitarBitrate(call) {
     const pc = call.peerConnection;
     if (!pc) return;
+    const maxBitrate = Number(el.bitrate.value) || MAX_BITRATE_PADRAO;
     pc.getSenders().forEach(async sender => {
         if (sender.track?.kind !== 'video') return;
         try {
             const p = sender.getParameters();
             if (!p.encodings || !p.encodings.length) p.encodings = [{}];
-            p.encodings[0].maxBitrate = MAX_BITRATE;
+            p.encodings[0].maxBitrate = maxBitrate;
             await sender.setParameters(p);
         } catch (e) { console.warn(e); }
     });
 }
 
-
 async function iniciarTransmissao() {
+    const modoSelecionado = document.querySelector('input[name="capture-mode"]:checked')?.value || 'browser';
+    modoCaptura = modoSelecionado;
+
+    if (modoCaptura === 'window') {
+        setStatus(
+            'Captura isolada por processo indisponível no navegador. Use o auxiliar desktop Windows.',
+            'erro'
+        );
+        return;
+    }
+
+    const qualidade = AnimeP2PCapture.getQuality(Number(el.quality.value));
+    const altura = qualidade.height;
+    const largura = qualidade.width;
     try {
         meuStream = await navigator.mediaDevices.getDisplayMedia({
             video: {
                 frameRate: { ideal: 30 },
-                width: { ideal: 1920 }
+                width: { ideal: largura, max: largura },
+                height: { ideal: altura, max: altura }
             },
             audio: true,
             preferCurrentTab: true,
             selfBrowserSurface: 'include',
             surfaceSwitching: 'include',
-            systemAudio: 'include'
+            systemAudio: 'exclude',
+            suppressLocalAudioPlayback: true
         });
     } catch (err) {
         console.error('[AnimeP2P] Erro ao iniciar captura:', err);
@@ -195,18 +218,29 @@ async function iniciarTransmissao() {
         return;
     }
 
+    const track = meuStream.getVideoTracks()[0];
+    const displaySurface = track.getSettings().displaySurface;
+    if (!AnimeP2PCapture.isTabCaptureAllowed(displaySurface)) {
+        meuStream.getTracks().forEach(t => t.stop());
+        meuStream = null;
+        setStatus(
+            'Selecione uma aba do navegador no modo Aba. Captura de janela não usa o modo web.',
+            'erro'
+        );
+        return;
+    }
+
     papel = 'host';
     el.video.srcObject = meuStream;
     el.video.muted = true;
-    meuStream.getVideoTracks()[0].addEventListener('ended', pararTransmissao);
+    track.addEventListener('ended', pararTransmissao);
 
     const temAudio = meuStream.getAudioTracks().length > 0;
-    const displaySurface = meuStream.getVideoTracks()[0].getSettings().displaySurface;
-    const fonte = displaySurface === 'browser'
-        ? 'aba do navegador'
-        : displaySurface === 'window'
-            ? 'janela'
-            : 'tela';
+    const fonte = 'aba do navegador';
+    el.audioStatus.textContent = temAudio
+        ? 'Áudio: exclusiva da aba selecionada'
+        : 'Áudio: não disponível';
+    el.audioStatus.className = temAudio ? 'active' : 'unavailable';
 
     setStatus(
         temAudio
@@ -227,6 +261,8 @@ function pararTransmissao() {
     chamadasAtivas.clear();
     transmitir({ tipo: 'encerrada' });
     el.video.srcObject = null;
+    el.audioStatus.textContent = 'Áudio: captura encerrada';
+    el.audioStatus.className = '';
     papel = null;
     setStatus('Transmissão encerrada.');
     atualizarUI();
@@ -244,9 +280,7 @@ function criarStreamVazia() {
 }
 
 function resolverIdDoHost(entrada) {
-    const limpo = entrada.trim();
-    if (limpo.toLowerCase().startsWith(PREFIXO)) return limpo.toLowerCase();
-    return PREFIXO + limpo.toUpperCase();
+    return AnimeP2PCapture.resolvePeerId(entrada);
 }
 
 function conectarAoHost() {
@@ -464,6 +498,15 @@ el.btnShare.addEventListener('click', () => {
     if (papel === 'host') pararTransmissao(); else iniciarTransmissao();
 });
 
+el.btnStop.addEventListener('click', pararTransmissao);
+
+document.querySelectorAll('input[name="capture-mode"]').forEach(radio => {
+    radio.addEventListener('change', event => {
+        modoCaptura = event.target.value;
+        atualizarUI();
+    });
+});
+
 el.btnConnect.addEventListener('click', () => {
     if (papel === 'viewer') sairDoViewer('Desconectado.');
     else conectarAoHost();
@@ -479,13 +522,25 @@ el.btnSound.addEventListener('click', () => {
     atualizarUI();
 });
 
+el.btnFullscreen.addEventListener('click', () => {
+    if (!el.video.srcObject) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    else el.video.requestFullscreen().catch(() => {});
+});
+
+el.volume.addEventListener('input', () => {
+    el.video.volume = Number(el.volume.value);
+});
+
 el.video.addEventListener('volumechange', atualizarUI);
 
 el.btnCopy.addEventListener('click', async () => {
+    const link = new URL(window.location.href);
+    link.searchParams.set('host', meuCodigo);
     try {
-        await navigator.clipboard.writeText(meuCodigo);
-        setStatus(`Código ${meuCodigo} copiado!`, 'ok');
-    } catch { window.prompt('Copie o código:', meuCodigo); }
+        await navigator.clipboard.writeText(link.toString());
+        setStatus(`Link da sala ${meuCodigo} copiado!`, 'ok');
+    } catch { window.prompt('Copie o link da sala:', link.toString()); }
 });
 
 // 🔄 NOVO — ao voltar para a aba, verifica se está tudo vivo
@@ -529,4 +584,13 @@ if (!navigator.mediaDevices?.getDisplayMedia) {
     el.btnShare.title = 'Seu navegador não suporta captura de tela.';
 }
 atualizarUI();
-iniciarPeer();
+if (typeof Peer === 'undefined') {
+    setStatus('A biblioteca de sinalização não foi carregada. Verifique sua conexão com a internet.', 'erro');
+} else {
+    iniciarPeer();
+}
+
+const hostDaUrl = new URL(window.location.href).searchParams.get('host');
+if (hostDaUrl) {
+    el.hostId.value = hostDaUrl;
+}

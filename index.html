@@ -41,6 +41,8 @@
             border-radius: 8px;
         }
 
+        .app { max-width: 1100px; margin: 0 auto; }
+
         .controls {
             margin: 20px auto 0;
             padding: 15px 20px;
@@ -77,6 +79,21 @@
         button:disabled { opacity: 0.4; cursor: not-allowed; }
         button.secondary { background-color: #444; }
         button.secondary:hover:not(:disabled) { background-color: #555; }
+        select {
+            padding: 10px 14px;
+            border-radius: 5px;
+            border: 1px solid var(--border);
+            background: var(--field);
+            color: var(--text);
+            font-size: 1rem;
+        }
+        fieldset {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+        }
+        legend { color: var(--muted); font-size: 0.85rem; }
+        label { cursor: pointer; }
 
         input {
             background: var(--field);
@@ -111,9 +128,22 @@
 
         .hint { color: var(--muted); font-size: 0.85rem; margin: 6px 0 0; }
         #viewers { color: var(--muted); font-size: 0.9rem; margin-top: 6px; }
+        #audio-status { color: var(--muted); }
+        #audio-status.active { color: var(--ok); }
+        #audio-status.unavailable { color: var(--accent); }
+        .warning {
+            max-width: 760px;
+            margin: 10px auto 0;
+            color: #ffd166;
+            font-size: 0.85rem;
+        }
+        .viewer-controls { display: none; }
+        .viewer-controls.visible { display: flex; }
+        input[type="range"] { width: 180px; padding: 0; }
     </style>
 </head>
 <body>
+<main class="app">
     <h2>📺 Anime Share P2P</h2>
 
     <div class="controls">
@@ -125,13 +155,41 @@
 
         <hr>
 
+        <fieldset>
+            <legend>Fonte da transmissão</legend>
+            <div class="row">
+                <label><input type="radio" name="capture-mode" value="browser" checked> Aba do navegador</label>
+                <label><input type="radio" name="capture-mode" value="window"> Janela de aplicativo/jogo</label>
+            </div>
+        </fieldset>
+
+        <div class="row">
+            <label for="quality">Qualidade</label>
+            <select id="quality">
+                <option value="720">720p — 30 FPS</option>
+                <option value="1080" selected>1080p — 30 FPS</option>
+                <option value="1440">1440p — 30 FPS</option>
+            </select>
+            <label for="bitrate">Bitrate</label>
+            <select id="bitrate">
+                <option value="2500000">2,5 Mbps</option>
+                <option value="4000000" selected>4 Mbps</option>
+                <option value="7000000">7 Mbps</option>
+            </select>
+        </div>
+
         <div class="row">
             <button id="btn-share" disabled>1. Compartilhar Tela (Host)</button>
+            <button id="btn-stop" class="secondary" hidden>Encerrar transmissão</button>
         </div>
         <div id="viewers"></div>
+        <div id="audio-status" role="status">Áudio: aguardando captura</div>
         <p class="hint">
             No seletor de compartilhamento, escolha <strong>Aba do navegador</strong> para transmitir uma guia específica.
             Ative o compartilhamento de áudio quando o navegador oferecer essa opção. A disponibilidade varia entre navegadores e sistemas.
+        </p>
+        <p class="warning" id="window-warning" hidden>
+            O modo janela web não pode prometer isolamento de áudio por processo. Use o auxiliar desktop Windows para esse requisito.
         </p>
 
         <hr>
@@ -147,11 +205,16 @@
 
     <video id="video-player" autoplay playsinline controls></video>
 
-    <div class="row" style="margin-top: 12px;">
+    <div class="row viewer-controls" id="viewer-controls" style="margin-top: 12px;">
         <button id="btn-sound" class="secondary" hidden>🔊 Ativar som</button>
+        <button id="btn-fullscreen" class="secondary" hidden>Tela cheia</button>
+        <label for="volume">Volume</label>
+        <input id="volume" type="range" min="0" max="1" step="0.05" value="1">
     </div>
+</main>
 
     <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
+    <script src="capture-contract.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

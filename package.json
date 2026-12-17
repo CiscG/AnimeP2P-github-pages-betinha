@@ -1,0 +1,7 @@
+{
+  "name": "anime-p2p-github-pages",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

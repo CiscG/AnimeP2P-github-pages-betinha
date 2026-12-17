@@ -1,32 +1,102 @@
 # AnimeP2P — GitHub Pages
 
-Versão estática do AnimeP2P preparada para publicação no GitHub Pages. Não precisa de Node.js, Electron ou etapa de build.
+Versão estática do AnimeP2P preparada para publicação no GitHub Pages. Não exige build ou Node.js para executar.
 
-## Publicar no GitHub Pages
+## Diagnóstico do repositório
 
-1. Copie o conteúdo desta pasta para a raiz do repositório `CiscG/AnimeP2P` (incluindo `.github/workflows/deploy-pages.yml` e `.nojekyll`).
-2. Faça commit e push para a branch `main`.
-3. No GitHub, abra **Settings → Pages**.
-4. Em **Build and deployment → Source**, selecione **GitHub Actions**.
-5. Abra a aba **Actions** e aguarde o workflow **Deploy AnimeP2P to GitHub Pages** concluir.
-6. O endereço esperado para o repositório `CiscG/AnimeP2P` é `https://ciscg.github.io/AnimeP2P/`.
+- Stack atual: HTML, CSS e JavaScript puro.
+- Dependência externa: PeerJS 1.5.1 carregado de `unpkg.com`.
+- Comunicação: WebRTC com PeerJS como sinalização P2P.
+- Rede: STUN público do Google; não há TURN, SFU, backend próprio ou autenticação.
+- Modelo: um host cria um código PeerJS e cada espectador recebe uma chamada WebRTC separada.
+- Interface: captura, prévia, reconexão básica, código curto e contagem de chamadas.
+- Persistência: nenhuma.
+- Testes automatizados: não existiam; foram adicionados testes sem dependências para o contrato de captura.
+- Histórico: pequeno, iniciado com uma única implementação estática e aprimorado com reconexão de WebRTC.
 
-O workflow também pode ser iniciado manualmente em **Actions → Deploy AnimeP2P to GitHub Pages → Run workflow**.
+## Arquitetura recomendada
 
-## Como funciona
+Mantida a aplicação estática como camada principal, com esta evolução incremental:
 
-- O site é servido como arquivos estáticos por HTTPS.
-- O navegador usa `getDisplayMedia()` para o usuário selecionar uma aba, janela ou tela. Selecione uma aba e habilite o áudio no seletor quando essa opção estiver disponível.
-- O PeerJS (carregado de unpkg) usa a infraestrutura pública padrão para sinalização. Depois de estabelecida a conexão, o áudio/vídeo é enviado diretamente entre os navegadores via WebRTC quando a rede permite.
-- Não há backend próprio nem dependência do servidor Electron nesta versão Pages.
+1. Frontend web para compartilhamento de abas e transmissão P2P.
+2. PeerJS para sinalização e WebRTC para mídia.
+3. Contrato de captura que valida modo, superfície e qualidade antes de iniciar.
+4. Auxiliar desktop Electron opcional no Windows para captura de janela e áudio por processo.
+5. Backend de salas/SFU apenas quando necessário para substituir o modelo mesh atual e ampliar espectadores.
 
-## Limitações importantes
+Esta opção preserva o GitHub Pages e evita adicionar Electron ou módulos nativos ao fluxo web. O modo de janela não é anunciado como funcional até existir um módulo nativo testado.
 
-- O navegador e o sistema operacional controlam quais fontes e faixas de áudio podem ser compartilhadas. A aplicação solicita áudio, mas não consegue obrigar o navegador a fornecê-lo.
-- A conexão P2P pode falhar em redes com NAT/firewall restritivos. Esta configuração usa servidores STUN públicos, mas não configura um servidor TURN de relay.
-- O carregamento da biblioteca PeerJS depende de acesso a `https://unpkg.com/`.
-- A extensão Chromium e o servidor local do projeto Electron são uma solução separada; não são executados pelo GitHub Pages.
+## Funcionalidades web
+
+- Seleção explícita entre aba e janela.
+- `getDisplayMedia()` com áudio solicitado e áudio do sistema excluído.
+- Validação de que a captura foi feita da superfície `browser`.
+- Qualidades 720p, 1080p e 1440p.
+- Limite de bitrate configurável.
+- Prévia do transmissor, indicador de áudio, volume, tela cheia e encerramento.
+- Link compartilhável com parâmetro `host`.
+- Reconexão de dados/WebRTC com heartbeat e backoff.
+
+O microfone não é solicitado nem incluído no stream.
+
+## Captura isolada de janela ou jogo
+
+Não há API web que permita garantir captura de áudio exclusiva por processo. O modo janela da interface é bloqueado no navegador e exibirá uma orientação para usar o auxiliar desktop Windows.
+
+A implementação correta exige:
+
+- Windows Graphics Capture para vídeo da janela.
+- WASAPI/Process Loopback ou API equivalente do Windows para áudio do PID/sessão selecionada.
+- Validação nativa de que ambas as faixas existem antes de iniciar.
+- WebRTC ou módulo auxiliar para entrega da mídia.
+
+Detalhes em `desktop-helper/README.md`.
+
+O projeto não declara nem usa loopback do dispositivo inteiro como substituto.
+
+## Compatibilidade
+
+| Navegador/sistema | Aba com vídeo | Aba com áudio |
+|---|---|---|
+| Chrome desktop | Suportado | Variável por versão e sistema; usuário deve confirmar no seletor |
+| Edge desktop | Suportado | Variável por versão e sistema; usuário deve confirmar no seletor |
+| Firefox desktop | Parcial; `getDisplayMedia` varia | Suporte limitado ou indisponível |
+| Safari desktop | Parcial | Não deve ser considerado garantido |
+| Mobile | Limitado ou indisponível | Geralmente indisponível |
+
+Chrome/Edge são prioritários. HTTPS ou `localhost` é necessário. A funcionalidade depende de permissão explícita do usuário e das opções exibidas pelo navegador.
+
+## Rede e segurança
+
+- Links usam um código aleatório de cinco caracteres com prefixo.
+- WebRTC é criptografado em trânsito.
+- Não há servidor TURN configurado; redes com NAT/firewall restritivos podem não conectar.
+- Não há controle de autorização para um código conhecido; o código não é uma credencial.
+- Para uso pela internet com múltiplos espectadores, recomenda-se TURN + autenticação de sala + SFU.
+- O modo atual é P2P em malha: o host atende uma conexão WebRTC por espectador.
+
+## Publicação no GitHub Pages
+
+1. Push da branch `main`.
+2. Em **Settings → Pages**, use **GitHub Actions** como Source.
+3. Acesse o endereço publicado e use HTTPS.
+
+Este repositório não contém workflow próprio no momento. Preserve `.nojekyll` e confirme o diretório publicado nas configurações do Pages.
 
 ## Desenvolvimento local
 
-Abra `index.html` por um servidor HTTP local (por exemplo, `python3 -m http.server 8000`) e acesse `http://localhost:8000`. Para captura de mídia, use um navegador compatível e conceda as permissões solicitadas.
+```bash
+python3 -m http.server 8000
+```
+
+Acesse `http://localhost:8000`.
+
+## Testes
+
+Sem dependências externas:
+
+```bash
+npm test
+```
+
+Os testes cobrem normalização de código, qualidade e a regra de aceitar somente a superfície `browser`. Testes reais de captura exigem navegador interativo e recursos de mídia.
